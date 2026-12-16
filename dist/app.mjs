@@ -150,18 +150,25 @@ function capturePage(mode,kind,id){
  const title=practice?'开始练习 · '+name:replace?'替换参考 · '+name:'上传新模板'
  const instructions=custom?'请沿用模板机位（'+esc(template.view)+'），固定镜头并让所需关节完整入镜。':newTemplate?'固定镜头，拍摄单人全身，避免关节遮挡。选择与练习一致的拍摄视角。':sideNote
  root.innerHTML=head(title,instructions,back,newTemplate?'我的模板':'动作详情')+`<div class="detail"><section class="panel"><h2>${practice?'采集练习视频':'选择示范视频'}</h2><div class="fields">${newTemplate?'<label class="field">动作名称<input id="name" type="text" maxlength="48" placeholder="例如：侧卧抬腿"></label><label class="field">拍摄视角<select id="view"><option>侧面</option><option>正面</option><option>斜侧面</option><option>背面</option></select></label>':''}<label class="field">上传本地视频<input id="file" type="file" accept="video/*,.mp4,.webm,.mov"></label></div>
- ${practice?`<div class="row">${chip('开启摄像头','camera')}${chip('开始录制','record')}${chip('结束录制','stop')}</div><p id="cameraNote" aria-live="polite"></p>`:''}
+ ${practice?`<div class="row"><label class="field">摄像头<select id="cameraFacing"><option value="user">前置摄像头</option><option value="environment">后置摄像头</option></select></label>${chip('开启摄像头','camera')}${chip('开始录制','record')}${chip('结束录制','stop')}</div><p id="cameraNote" aria-live="polite"></p>`:''}
  <video id="preview" class="capture" playsinline muted hidden></video>
  <div id="trim" class="fields" hidden><p id="fileInfo"></p><div class="two"><label class="field">截取起点（秒）<input id="start" type="number" min="0" step="0.01"></label><label class="field">截取终点（秒）<input id="end" type="number" min="0" step="0.01"></label></div></div>
  <div id="progressBox" hidden><label for="progress" id="progressLabel">分析进度</label><progress id="progress" max="1" value="0"></progress></div>
  <p id="message" aria-live="polite" hidden></p><div class="row"><button type="button" class="btn" id="analyze" disabled>提取骨架</button><button type="button" class="btn outline" id="cancel" hidden>取消分析</button></div></section>
  <aside class="stack"><div class="panel"><h3>录制前检查</h3><ul><li>镜头固定，画面内只有一名练习者。</li><li>留出画面边缘空间，避免衣物、家具遮挡关节。</li><li>${newTemplate?'留出动作起止，截取一次完整动作。':custom?'截取与参考模板相同的一次完整动作。':kind==='hundred'?'保持桌面腿位，拍入至少四次连续拍击。':kind==='roll'?'拍入仰卧、卷起、回落和结束。':'拍入进入、稳定支撑及退出，稳定段至少 1.6 秒。'}</li></ul><p>单次分析最多 45 秒，模型每秒采样 20 帧。</p></div>
  ${practice&&!custom?`<div class="panel"><h3>当前参考</h3><p>${reference(kind).demo?'使用演示骨架。可替换为相同机位拍摄的真实参考。':'使用本地参考视频。'}</p><div class="row">${btn('替换参考视频','replace/'+kind,'outline')}${btn('打开演示对比',kind==='plank'?'demo':'demo/'+kind,'outline')}</div></div>`:''}</aside></div></section>`
- let input,stream,recorder,chunks=[],controller,captureTimer,previewURL,sourceVersion=0,disposed=false
+ let input,stream,recorder,chunks=[],controller,captureTimer,previewURL,sourceVersion=0,disposed=false,openingCamera=false
  const preview=$('preview'),formButton=$('analyze'),file=$('file')
  function msg(text,okay=false){const elem=$('message');elem.hidden=!text;elem.className='notice'+(okay?' good':'');elem.textContent=text}
  function stopStream(){clearTimeout(captureTimer);stream?.getTracks().forEach(t=>t.stop());stream=null;preview.srcObject=null}
- function buttons(){if(!practice)return;$('record').disabled=!stream||recorder?.state==='recording'||Boolean(controller);$('stop').disabled=recorder?.state!=='recording';$('camera').disabled=Boolean(stream||controller)}
+ function buttons(){
+  if(!practice)return
+  const recording=recorder?.state==='recording'
+  $('record').disabled=!stream||recording||Boolean(controller)||openingCamera
+  $('stop').disabled=!recording
+  $('camera').disabled=Boolean(stream||controller)||openingCamera
+  $('cameraFacing').disabled=recording||Boolean(controller)||openingCamera
+ }
  lifecycle(()=>{disposed=true;controller?.abort();if(recorder?.state==='recording')recorder.stop();stopStream();if(previewURL)URL.revokeObjectURL(previewURL)})
  buttons()
  async function chosen(blob){
@@ -183,15 +190,37 @@ function capturePage(mode,kind,id){
  file.onchange=()=>chosen(file.files[0])
  for(const field of ['start','end'])$(field).onchange=()=>{const t=Number($(field).value);if(input&&t>=0&&t<=Number($(field).max))preview.currentTime=t}
  if(practice){
-  $('camera').onclick=async()=>{
+  const facingSelect=$('cameraFacing')
+  async function openCamera(){
+   if(openingCamera||controller||recorder?.state==='recording')return
+   const version=++sourceVersion
+   const facing=facingSelect.value
+   openingCamera=true
+   stopStream()
+   buttons()
    try{
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('当前浏览器不支持摄像头录制。')
-    const acquired=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false})
-    if(disposed||controller){acquired.getTracks().forEach(t=>t.stop());return}
-    ++sourceVersion;stream=acquired;preview.removeAttribute('src');preview.srcObject=stream;preview.controls=false;preview.hidden=false
-    await preview.play();buttons();msg('');$('cameraNote').textContent='摄像头已开启。确认全身入镜后点击开始录制。'
-   }catch(e){if(!disposed){stopStream();buttons();msg('摄像头不可用。'+(e.name==='NotAllowedError'?'请检查浏览器权限，或直接上传视频。':'可直接上传本地视频。'))}}
+    const facingMode=facing==='environment'?{exact:facing}:{ideal:facing}
+    const acquired=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode},audio:false})
+    if(disposed||version!==sourceVersion||controller){acquired.getTracks().forEach(track=>track.stop());return}
+    stream=acquired;preview.removeAttribute('src');preview.srcObject=stream;preview.controls=false;preview.hidden=false
+    await preview.play()
+    if(disposed||version!==sourceVersion)return
+    msg('')
+    $('cameraNote').textContent='摄像头已开启。确认全身入镜后点击开始录制。'
+   }catch(e){
+    if(!disposed&&version===sourceVersion){
+     stopStream()
+     $('cameraNote').textContent=''
+     msg(e.name==='NotAllowedError'?'请检查浏览器的摄像头权限，或直接上传视频。':'无法开启所选摄像头。请尝试切换摄像头或上传视频。')
+    }
+   }finally{
+    openingCamera=false
+    if(!disposed)buttons()
+   }
   }
+  $('camera').onclick=openCamera
+  facingSelect.onchange=()=>{if(stream)openCamera()}
   $('record').onclick=()=>{
    try{
     chunks=[];recorder=new MediaRecorder(stream)
