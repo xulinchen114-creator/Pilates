@@ -4,7 +4,8 @@ export const edges=[[0,1],[1,2],[2,3],[1,4],[4,5],[5,6],[6,7]]
 export const moves={
  plank:{name:'平板支撑',en:'FOREARM PLANK',type:'前臂版',desc:'建立稳定支撑，观察肩、髋、踝的排列。',focus:'支撑与稳定',names:['进入支撑','稳定支撑','退出支撑'],cues:['前臂贴地，肩移到肘的上方。','轻收腹，让肩、髋、踝尽量成线。','屈膝落地，缓慢卸力。'],errors:'肩偏离肘上方，或髋部下沉、抬高、反复晃动。',physics:'侧面简化模型把身体视为由前臂和足尖支撑的连杆。肩远离肘时，支撑点到肩的水平力臂改变。'},
  hundred:{name:'百次拍击',en:'THE HUNDRED',type:'双腿桌面位',desc:'保持躯干抬起，练习节奏均匀的手臂拍击。',focus:'节奏与控制',names:['建立桌面位','连续拍击','结束拍击'],cues:['仰卧抬腿，大腿接近垂直，小腿平行地面。','肩离垫，手臂上下小幅拍击。可配合吸五拍、呼五拍。','先停手臂，再缓慢放下头肩与双腿。'],errors:'抬起角逐渐减小、拍击忽快忽慢、骨盆随手臂摇动。',physics:'把肩到髋简化为一条连杆，用它与水平面的夹角描述躯干抬起。'},
- roll:{name:'Roll Up 卷腹起',en:'ROLL UP',type:'直腿版',desc:'跟踪完整卷起与回落，找到需要放慢的阶段。',focus:'阶段与速度',names:['起始','卷起','最高点','回落','结束'],cues:['仰卧，伸直双腿。','手臂向前延伸，肩向上前方移动。','保持双腿伸长，向脚尖方向延伸。','放慢回落，让肩逐渐移向垫面。','回到仰卧，暂停一拍。'],errors:'借惯性猛起、回落加速，或双脚抬起。',physics:'侧面模型把躯干视为肩髋连杆，用转角和角速度描述向上卷起与回落。'}
+ roll:{name:'Roll Up 卷腹起',en:'ROLL UP',type:'直腿版',desc:'跟踪完整卷起与回落，找到需要放慢的阶段。',focus:'阶段与速度',names:['起始','卷起','最高点','回落','结束'],cues:['仰卧，伸直双腿。','手臂向前延伸，肩向上前方移动。','保持双腿伸长，向脚尖方向延伸。','放慢回落，让肩逐渐移向垫面。','回到仰卧，暂停一拍。'],errors:'借惯性猛起、回落加速，或双脚抬起。',physics:'侧面模型把躯干视为肩髋连杆，用转角和角速度描述向上卷起与回落。'},
+ stretch:{name:'站姿股四头肌拉伸',en:'STANDING QUAD STRETCH',type:'站立瑜伽',desc:'单脚站立，从身后抓住另一侧脚踝，拉伸大腿前侧。',focus:'大腿前侧拉伸与单脚平衡',names:['屈膝抓踝','保持拉伸','缓慢放下'],cues:['重心移到支撑腿，屈起另一侧膝盖，从身后抓住脚踝。可用空着的手扶墙。','保持躯干直立，弯曲侧膝盖朝下，两膝靠近。大腿前侧有轻微牵拉感即可。','慢慢松开脚踝，将脚放回地面，再换侧。'],errors:'弯曲侧膝盖过度向后，或拉脚时身体前倾、腰部过度拱起。',physics:'单脚站立时，支撑范围主要来自着地脚。身体重心的投影越接近这片支撑范围，越容易保持平衡。'}
 }
 const rad=Math.PI/180
 export const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:NaN
@@ -28,6 +29,21 @@ export function sample(kind,practice=false){
    const wrist=Math.sin(t*2*Math.PI/(practice?.68:.57)+ (practice?.28*Math.sin(t*1.5):0))
    const hy=.65+(practice?.015*Math.sin(t*4):0)
    xy=[[.216,.638-f*(practice?.088:.125)],[.29,.65-f*(practice?.078:.129)],[.394,.635-f*.055],[.49,.62+f*wrist*(practice?.028+Math.sin(t)*.015:.026)],[.53,hy],[.54,.375],[.719,.39],[.76,.414]]
+  }else if(kind==='stretch'){
+   const hold=Math.max(0,Math.min(1,t/1.8,(8-t)/1.8))
+   const lean=practice?.07*hold:0
+   const kneeBack=practice?.045*hold:0
+   const shoulder=[.49-lean,.27], hip=[.49,.49], knee=[.49+kneeBack,.69]
+   const ankle=[knee[0]+hold*.076,.895-hold*.346]
+   const elbow=[.514-lean/2+hold*.03,.42+hold*.03]
+   const wrist=[.508+hold*(ankle[0]-.508),.53+hold*(ankle[1]-.53)]
+   const metricJoints=[8,12,14,16,24,26,28,32]
+   xy=[[shoulder[0]-.012,.18],shoulder,elbow,wrist,hip,knee,ankle,[ankle[0]-.017,ankle[1]+.018]]
+   const point=([x,y])=>({x:x*16/9,y,v:1})
+   const p=xy.map(point),full=Array(33).fill(null)
+   metricJoints.forEach((joint,i)=>{full[joint]=p[i]})
+   ;[[7,[shoulder[0]-.025,.18]],[11,[shoulder[0]-.025,.271]],[13,[.43,.405]],[15,[.398,.50]],[23,[.466,.49]],[25,[.465,.698]],[27,[.462,.895]],[31,[.436,.912]]].forEach(([joint,at])=>{full[joint]=point(at)})
+   return {t,p,full,metricJoints}
   }else{
    const shift=practice?.7:0
    const phase=Math.max(0,Math.min(1,(t-.55)/2,(6.35-t-shift)/(2.65-shift)))
@@ -44,12 +60,24 @@ function longest(a,test){
  for(const f of a){if(test(f))cur.push(f);else cur=[];if(cur.length>best.length)best=cur.slice()}
  return best
 }
+const legSides=[[7,11,13,15,23,25,27,31],[8,12,14,16,24,26,28,32]]
+const stretchJoints=[1,4,5,6]
+function isStretchHold(p,scale){
+ return good(p,stretchJoints)&&p[4].y-p[1].y>.62*scale&&p[5].y-p[4].y>.40*scale&&
+  p[5].y-p[6].y>.14*scale&&angle(p[4],p[5],p[6])<100
+}
+function stretchFrames(frames){
+ if(!frames.some(f=>f.full))return frames
+ const sideFrames=legSides.map(side=>frames.map(f=>({...f,p:side.map(i=>f.full?.[i])})))
+ const support=sideFrames.map(side=>side.filter(({p})=>good(p,[1,4])&&isStretchHold(p,dist(p[1],p[4]))).length)
+ return sideFrames[support[1]>support[0]?1:0]
+}
 function align(kind,data){
- const frames=data.frames
+ const frames=kind==='stretch'?stretchFrames(data.frames):data.frames
  const valid=frames.filter(f=>good(f.p,[1,4]))
  const scale=median(valid.map(f=>dist(f.p[1],f.p[4])))
  const initial=valid[0]?.p[4]??{x:0,y:0}
- const flip=kind!=='custom'||data.view==='侧面'
+ const flip=kind!=='stretch'&&(kind!=='custom'||data.view==='侧面')
  const facing=flip&&median(valid.map(f=>f.p[6]?.x-f.p[4].x))<0?-1:1
  const facingFront=median(valid.map(f=>f.width??0))/scale
  const f=frames.map(({t,p})=>({t,p:p.map(a=>a?{...a,x:(a.x-initial.x)*facing/scale,y:(a.y-initial.y)/scale}:null)}))
@@ -91,10 +119,20 @@ function align(kind,data){
   if(!marks.every(Number.isFinite)||marks[1]>=marks[2]||marks[2]>marks[3]||marks[3]>=marks[4]||max<42)b.issue||='未找到完整的仰卧、卷起和回落。请检查关节遮挡，或修正阶段时间。'
   else {b.marks=marks;b.start=marks[0];b.end=marks[4]}
  }
+ if(kind==='stretch'){
+  const hold=longest(f,({p})=>isStretchHold(p,1))
+  if(hold.length<21)b.issue||='未识别到至少 1 秒的站姿屈膝保持。请从侧面拍清屈膝侧的肩、髋、膝与踝。'
+  else {
+   b.start=hold[0].t
+   b.end=hold.at(-1).t
+   b.marks=[f[0].t,b.start,Math.min(f.at(-1).t,b.end+1/FPS)]
+  }
+ }
  if(kind==='custom')b.marks=data.marks?.map(x=>x.t)??[]
  return b
 }
 const config={
+ stretch:[['躯干偏离竖直','°',8,.40,'站高一点，让胸口和骨盆上下对齐。'],['大腿偏离竖直','°',8,.40,'让屈膝侧膝盖朝下，慢慢把两膝靠近。'],['屈膝幅度','°',16,.20,'以大腿前侧轻微牵拉为准，在舒适范围内屈膝。']],
  plank:[['肩肘水平偏移','躯干长',.10,.30,'让肩移回肘的正上方，再保持前臂贴垫。'],['髋相对肩踝线偏移','躯干长',.075,.45,'保持肩部位置，让肩、髋、踝回到同一条线。'],['髋位移波动','躯干长',.045,.25,'先建立稳定支撑，再试着保持髋部位置。']],
  hundred:[['躯干抬起角','°',6,.35,'肩保持抬起时再开始拍击。'],['周期变异系数','%',6,.25,'用均匀的节拍进行上下拍击。'],['拍击幅度波动','躯干长',.035,.25,'减小拍击范围并维持每拍高度。'],['髋部移动范围','躯干长',.075,.15,'放小拍击幅度，保持骨盆位置。']],
  roll:[['躯干角轨迹误差','°',8,.35,'观察肩的位置，沿参考动作的路径卷起和回落。'],['髋角活动范围','°',10,.22,'保持双腿伸长，观察躯干相对大腿的角度。'],['卷起／回落时长比','比值',.2,.23,'放慢回落，保持肩逐渐移向垫面。'],['回落速度波动','°/秒',15,.20,'回落时保持均匀速度，留意是否突然加速。']]
@@ -137,6 +175,13 @@ function measurements(kind,b,selected){
   const v=trunk.filter(x=>x.t>=fall&&x.t<=end)
   const speed=v.slice(4).flatMap((x,i)=>x.t-v[i].t<.45?[{t:x.t,y:Math.abs(x.y-v[i].y)/(x.t-v[i].t)}]:[])
   return {metrics:[measure(trunk,0),measure(hip,spread(hip)),{value:(top-rise)/(end-fall),t:fall},measure(speed,speed.length>=4?dev(speed.map(x=>x.y)):NaN)],curve:trunk,label:'躯干抬起角（°）'}
+ }
+ if(kind==='stretch'){
+  const fromVertical=(a,b)=>Math.atan2(Math.abs(a.x-b.x),Math.abs(a.y-b.y))/rad
+  const trunk=span(b,[1,4],p=>fromVertical(p[1],p[4]))
+  const thigh=span(b,[4,5],p=>fromVertical(p[4],p[5]))
+  const bend=span(b,[4,5,6],p=>180-angle(p[4],p[5],p[6]))
+  return {metrics:[measure(trunk),measure(thigh),measure(bend)],curve:thigh,label:'屈膝侧大腿偏离竖直（°）'}
  }
  const notes={hip:()=>movement(b,4),wrist:()=>movement(b,3),elbow:()=>span(b,[1,2,3],p=>angle(p[1],p[2],p[3])),knee:()=>span(b,[4,5,6],p=>angle(p[4],p[5],p[6])),hipAngle:()=>span(b,[1,4,5],p=>angle(p[1],p[4],p[5]))}
  const curves=selected.map(k=>notes[k]())

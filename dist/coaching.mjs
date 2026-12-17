@@ -7,7 +7,7 @@ const choices={
  knee:{tolerance:12,scale:28,label:'膝部屈伸',main:['quads','hamstrings'],assist:[],cue:'慢慢弯曲或伸直膝盖。伸膝时关注大腿前侧，屈膝时关注大腿后侧；膝盖沿示范方向移动。',science:'股四头肌协助伸膝，腘绳肌群协助屈膝。支撑动作里，大腿前侧也常参与控制屈膝下降。'},
  hipAngle:{tolerance:12,scale:24,label:'髋部屈伸',main:['glutes'],assist:['hamstrings','abs'],cue:'从髋关节折叠或伸直，让躯干和大腿的夹角平顺变化。起身时可想象臀部带动，回程放慢。',science:'臀大肌和腘绳肌群协助伸髋，腹部帮助稳定骨盆。屈髋或离心回程时，具体用力方式随姿势和负荷改变。'}
 }
-const priorities={plank:['hip','hipAngle','knee'],hundred:['wrist','hip','hipAngle'],roll:['hipAngle','hip','knee']}
+const priorities={stretch:['knee','hipAngle','hip'],plank:['hip','hipAngle','knee'],hundred:['wrist','hip','hipAngle'],roll:['hipAngle','hip','knee']}
 
 export function automaticComparison(data,kind){
  const keys=Object.keys(choices)
@@ -31,6 +31,11 @@ export function customCoach(pattern){
 }
 
 const courseFeedback={
+ stretch:[
+  {main:['abs','glutes'],assist:[],cue:'支撑脚踩稳，轻收下腹，让胸口在骨盆正上方。需要时先扶墙，再重新检查身体有没有前倾。'},
+  {main:['quads'],assist:['abs','glutes'],cue:'让屈膝侧膝盖朝地面，两膝往彼此靠近一点，感受大腿前侧轻微拉伸。'},
+  {main:['quads'],assist:[],cue:'只把脚踝拉到大腿前侧有轻微牵拉的位置，在舒适范围内参照示范。'}
+ ],
  plank:[
   {main:['deltoid'],assist:['abs'],cue:'前臂轻压垫子，想象肩把身体撑离地面。将肩移回肘正上方，再保持位置。'},
   {main:['abs','glutes'],assist:['obliques'],cue:'轻收下腹、夹稳臀部，再调整髋的位置，让肩、髋、踝接近一条线。'},

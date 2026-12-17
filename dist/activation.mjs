@@ -3,6 +3,14 @@ import {moves} from './motion.mjs'
 import {customCoach} from './coaching.mjs'
 
 const actions={
+ stretch:{
+  overview:'屈膝侧大腿前侧的股四头肌是主要拉伸部位。腹部和臀部可帮助保持骨盆稳定。',
+  phases:[
+   {main:['hamstrings'],assist:['abs','glutes'],cue:'重心移到支撑脚，屈膝后从身后抓住脚踝。需要时用空着的手扶墙。'},
+   {focus:'主要拉伸部位',main:['quads'],assist:['abs','glutes'],cue:'让屈膝侧膝盖朝下，轻收下腹，感受大腿前侧的轻微拉伸。'},
+   {main:[],assist:['abs','glutes'],cue:'稳住支撑脚，松开脚踝，慢慢把脚放回地面。'}
+  ]
+ },
  plank:{
   overview:'腹直肌和腹外斜肌帮助维持躯干与骨盆的位置；臀大肌和股四头肌协助保持髋、膝伸展，肩带承担前臂支撑。',
   phases:[
@@ -32,6 +40,7 @@ const actions={
 }
 
 const science={
+ stretch:'绿色在保持阶段标出主要拉伸部位。屈膝会拉长大腿前侧的股四头肌，保持骨盆稳定有助于避免用拱腰来增加幅度。',
  plank:'腹部与臀部常同时收缩，帮助抵抗重力造成的塌腰趋势。前臂用力撑垫时，肩带也参与稳定。练习时可先缩短支撑时间，保持自然呼吸。',
  hundred:'抬起的躯干需要保持稳定，手臂需要反复移动。将拍击幅度控制在骨盆还能保持稳定的范围，有助于区分肩部动作和躯干摆动。',
  roll:'卷起时腹部协助抬起躯干；回落时也能在逐渐伸长的过程中帮助减速。可以用数拍练习平稳回落。'
@@ -62,7 +71,7 @@ function paint(regions,phase){
 }
 const legend=(label,ids,style)=>ids.length?`<div class="activationLegend"><i class="${style}"></i><div><strong>${label}</strong><br>${ids.map(muscleName).join('、')}</div></div>`:''
 function description(phase,title){
- return `<h4>${safe(title)}</h4>${legend('主要关注',phase.main,'main')}${legend('辅助稳定或带动',phase.assist,'assist')}<p>${phase.cue}</p>`
+ return `<h4>${safe(title)}</h4>${legend(phase.focus??'主要关注',phase.main,'main')}${legend('辅助稳定或带动',phase.assist,'assist')}<p>${phase.cue}</p>`
 }
 
 export function bindActivation(root,kind,jump,pattern){

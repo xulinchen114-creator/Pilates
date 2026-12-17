@@ -7,7 +7,7 @@ export function skeleton(canvas,d,t,{light=false,overlay=false,highlight=[],kind
  if(mode==='video')return
  const f=nearest(d.frames,t)
  if(!f)return
- const zoom=canvas.classList.contains('thumbCanvas')?1.38:1
+ const zoom=canvas.classList.contains('thumbCanvas')&&kind!=='stretch'?1.38:1
  const fit=Math.min(w/d.aspect,h)*zoom, dx=(w-fit*d.aspect)/2,dy=(h-fit)/2
  const to=p=>[dx+fit*(facing===-1?d.aspect-p.x:p.x),dy+fit*p.y]
  const points=f.display??f.full??f.p
@@ -20,7 +20,7 @@ export function skeleton(canvas,d,t,{light=false,overlay=false,highlight=[],kind
   for(let x=w%step/2;x<w;x+=step)stroke([x,0],[x,h])
   for(let y=h%step/2;y<h;y+=step)stroke([0,y],[w,y])
   c.strokeStyle=light?'#b9ccbd':'#3e6455'
-  const floor=Math.min(h-8,dy+fit*.74)
+  const floor=Math.min(h-8,dy+fit*(kind==='stretch'?.915:.74))
   stroke([w*.09,floor],[w*.91,floor])
  }
  const radius=w*.009

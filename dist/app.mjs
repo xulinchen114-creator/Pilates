@@ -23,8 +23,8 @@ const lookup=id=>templates.find(t=>t.id===id)
 const reference=k=>lookup('ref-'+k)?.data??demos[k]
 const sideNote='固定镜头，从接近侧面拍摄单人全身。纯侧面若让两侧手腿重叠，镜头稍向前挪，直到两侧肩、肘、腕、髋、膝和踝都清楚可见。参考和练习请使用同一机位及动作版本。'
 const measureNote='视频测量关键点、角度、位移和节奏。核心参与与肩带支撑属于教学口令。肌肉用力、逐节脊椎运动、呼吸状态、地面反力和腰椎负荷需额外测量或建模。'
-const highlight={plank:[[1,2],[1,4,6],[5,6]],hundred:[[1,4,5],[1,3,4],[4,5]],roll:[[4,6],[1,4],[1,4,5],[1,4,6],[4,6]]}
-const thumbTime={plank:3,hundred:2.45,roll:1.95}
+const highlight={stretch:[[2,3,5,6],[1,4,5,6],[3,5,6]],plank:[[1,2],[1,4,6],[5,6]],hundred:[[1,4,5],[1,3,4],[4,5]],roll:[[4,6],[1,4],[1,4,5],[1,4,6],[4,6]]}
+const thumbTime={stretch:3.3,plank:3,hundred:2.45,roll:1.95}
 function home(){
  root.innerHTML=`${muscleMap()}<section class="hero"><div><span class="eyebrow">普拉提动作实验室</span><h1>看见动作，<br><em>练出控制力。</em></h1><p>从一段视频开始，看清关节位置与动作节奏。跟随参考骨架练习，把每一次调整落到具体画面。</p><div class="row">${btn('开始练习','practice/plank')}${btn('▷ 观看演示案例','demo','outline')}</div></div>
  <div class="heroVisual"><div class="visualTop"><span>前臂平板 · 侧面骨架</span>${tag('演示数据')}</div>${canvas('heroCanvas','',760,380)}<div class="visualBottom"><span><b>●</b> 识别关节　<span style="color:#f1d389">┄</span> 肩—踝参考线</span><span>稳定支撑阶段</span></div></div></section>
@@ -155,7 +155,7 @@ function capturePage(mode,kind,id){
  <div id="trim" class="fields" hidden><p id="fileInfo"></p><div class="two"><label class="field">截取起点（秒）<input id="start" type="number" min="0" step="0.01"></label><label class="field">截取终点（秒）<input id="end" type="number" min="0" step="0.01"></label></div></div>
  <div id="progressBox" hidden><label for="progress" id="progressLabel">分析进度</label><progress id="progress" max="1" value="0"></progress></div>
  <p id="message" aria-live="polite" hidden></p><div class="row"><button type="button" class="btn" id="analyze" disabled>提取骨架</button><button type="button" class="btn outline" id="cancel" hidden>取消分析</button></div></section>
- <aside class="stack"><div class="panel"><h3>录制前检查</h3><ul><li>镜头固定，画面内只有一名练习者。</li><li>留出画面边缘空间，避免衣物、家具遮挡关节。</li><li>${newTemplate?'留出动作起止，截取一次完整动作。':custom?'截取与参考模板相同的一次完整动作。':kind==='hundred'?'保持桌面腿位，拍入至少四次连续拍击。':kind==='roll'?'拍入仰卧、卷起、回落和结束。':'拍入进入、稳定支撑及退出，稳定段至少 1.6 秒。'}</li></ul><p>单次分析最多 45 秒，模型每秒采样 20 帧。</p></div>
+ <aside class="stack"><div class="panel"><h3>录制前检查</h3><ul><li>镜头固定，画面内只有一名练习者。</li><li>留出画面边缘空间，避免衣物、家具遮挡关节。</li><li>${newTemplate?'留出动作起止，截取一次完整动作。':custom?'截取与参考模板相同的一次完整动作。':kind==='hundred'?'保持桌面腿位，拍入至少四次连续拍击。':kind==='roll'?'拍入仰卧、卷起、回落和结束。':kind==='stretch'?'从屈膝侧拍入抓脚踝、保持和放下，保持至少 1 秒。':'拍入进入、稳定支撑及退出，稳定段至少 1.6 秒。'}</li></ul><p>单次分析最多 45 秒，模型每秒采样 20 帧。</p></div>
  ${practice&&!custom?`<div class="panel"><h3>当前参考</h3><p>${reference(kind).demo?'使用演示骨架。可替换为相同机位拍摄的真实参考。':'使用本地参考视频。'}</p><div class="row">${btn('替换参考视频','replace/'+kind,'outline')}${btn('打开演示对比',kind==='plank'?'demo':'demo/'+kind,'outline')}</div></div>`:''}</aside></div></section>`
  let input,stream,recorder,chunks=[],controller,captureTimer,previewURL,sourceVersion=0,disposed=false,openingCamera=false
  const preview=$('preview'),formButton=$('analyze'),file=$('file')
@@ -338,7 +338,7 @@ function resultPage(){
  const marks=kind==='hundred'?report.b.marks.map((t,i)=>({t,name:'周期边界 '+(i+1)})):custom?(a.marks??[]).map(x=>({...x,t:mapTime(x.t,report.a,report.b,kind),name:'参考 · '+x.name})):moves[kind].names.map((name,i)=>({name,t:report.b.marks[i],joints:highlight[kind][i]})).filter(x=>Number.isFinite(x.t))
  const range=[b.start??0,b.end??b.duration]
  root.innerHTML=head(esc(m.name)+' · 对比报告',hasDemo?'演示数据 · 含合成参考或练习骨架':'本地视频分析 · 时间戳以各自原视频为准',back,'动作详情')+
- `<section class="panel"><div class="two">${player('ref','参考',a)}${player('user','练习',b)}</div>${controls()}<div class="row phase">${marks.map((x,i)=>chip(esc(x.name)+' · '+sec(x.t),'resultMark'+i)).join('')}</div><p style="margin-top:9px">${kind==='plank'?'稳定支撑段':kind==='hundred'?'完整拍击周期':kind==='roll'?'按动作阶段对齐':'按截取片段比例对齐'} · 练习分析区间 ${sec(report.b.start)} – ${sec(report.b.end)}${kind==='plank'?' · 骨架虚线表示肩—踝连线':''}</p>
+ `<section class="panel"><div class="two">${player('ref','参考',a)}${player('user','练习',b)}</div>${controls()}<div class="row phase">${marks.map((x,i)=>chip(esc(x.name)+' · '+sec(x.t),'resultMark'+i)).join('')}</div><p style="margin-top:9px">${kind==='plank'?'稳定支撑段':kind==='hundred'?'完整拍击周期':kind==='stretch'?'站姿拉伸保持段':kind==='roll'?'按动作阶段对齐':'按截取片段比例对齐'} · 练习分析区间 ${sec(report.b.start)} – ${sec(report.b.end)}${kind==='plank'?' · 骨架虚线表示肩—踝连线':''}</p>
  ${kind==='roll'?'<details><summary>修正 Roll Up 关键帧</summary><div class="two"><div><h3>参考时间</h3><div class="fields">'+rollFields(a,'refRoll')+'</div></div><div><h3>练习时间</h3><div class="fields">'+rollFields(b,'userRoll')+'</div></div></div><p id="rollError" class="notice" hidden></p>'+chip('重新对齐并计算','fixRoll')+'</details>':''}</section>
  <div class="two" style="margin-top:16px"><section class="panel"><h2>${custom?'模板相似度':'动作标准度'}</h2><div class="score"><strong>${displayScore??'—'}</strong>${total!==null&&!custom?tag(level+' 级'):''}</div><p>${custom?'根据示范自动选择指标，与本地模板比较。':'分数表示与本课程参考动作的符合度。'}</p>${!custom?'<p>S ≥ 90 · A ≥ 75 · B ≥ 60 · C &lt; 60</p>':''}
  ${issues.length?`<div class="notice"><strong>数据不足，无法给出综合评分</strong><ul>${issues.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`:total===null?'<p>暂无综合评分。可查看下方分项数据。</p>':''}

@@ -1,6 +1,7 @@
 import {compare,guide,moves} from './motion.mjs'
 
 const course = {
+ stretch:{standard:'单脚站稳，从身后抓住另一侧脚踝，躯干直立，屈膝侧膝盖朝下，在舒适范围内保持后缓慢放下。',evidence:[0,1,2]},
  plank:{standard:'前臂支撑时，肩在肘上方，肩、髋、踝接近同一直线。稳定段保持髋部位置，结束时再屈膝落地。',evidence:[0,1,2]},
  hundred:{standard:'大腿接近竖直，小腿接近水平。保持躯干抬起，连续拍击时每拍的时长和幅度尽量一致。',evidence:[0,1,2]},
  roll:{standard:'从仰卧开始，经卷起、最高点再缓慢回到仰卧。双腿保持伸长，回落时肩逐渐接近垫面。',evidence:[1,2,3]}
@@ -15,7 +16,7 @@ const patterns = [
 ]
 
 export function teachingSummary(data,preferred){
- const order=preferred&&course[preferred]?[preferred]:['hundred','roll','plank']
+ const order=preferred&&course[preferred]?[preferred]:['hundred','roll','plank','stretch']
  for(const kind of order){
   const phases=guide(kind,data)
   if(phases.issue)continue
